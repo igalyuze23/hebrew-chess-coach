@@ -510,7 +510,7 @@ function previewFixLine(){
 }
 
 /* ================= Review state & UI ================= */
-const R = { v:null, openingHtml:'', game:null, an:[], res:[], exp:[], cur:0, flip:false, token:0, analyzing:false, userColor:null, opening:null, bookLen:0 };
+const R = { v:null, openingHtml:'', game:null, an:[], res:[], exp:[], cur:0, flip:false, token:0, analyzing:false, userColor:null, opening:null, bookLen:0, ratings:null };
 let coach=null, board=null;
 
 function userColorFor(headers){
@@ -525,7 +525,7 @@ async function startReview(pgn){
   if(PVPreview.active) exitLinePreview(false);
   if(coach) coach.cancel(); stopAuto();
   const token=++R.token;
-  Object.assign(R, {game:g, an:new Array(g.fens.length).fill(null), res:[], exp:[], cur:0, analyzing:true});
+  Object.assign(R, {game:g, an:new Array(g.fens.length).fill(null), res:[], exp:[], cur:0, analyzing:true, ratings:null});
   R.v=null; $('#varBar').classList.add('hidden'); document.body.classList.remove('in-var'); delete document.body.dataset.analysis;
   R.userColor = userColorFor(g.headers);
   R.flip = R.userColor==='b';
@@ -553,6 +553,7 @@ async function startReview(pgn){
   R.analyzing=false; $('#progressCard').classList.add('hidden');
   renderMoves(); renderGraph(); renderSummary(); renderReview();
   document.body.dataset.analysis='done';
+  announceGameRating();
 }
 function computeMove(k){
   const mv=R.game.moves[k];
@@ -566,7 +567,9 @@ function goto(i, fromAuto){ if(!R.game || PVPreview.active) return; if(R.v) exit
 function playerLabel(color){
   const h=R.game?R.game.headers:{}; const name = color==='w'?(h.White||'לבן'):(h.Black||'שחור'); const elo = color==='w'?h.WhiteElo:h.BlackElo;
   const you = R.userColor===color ? ' <span class="tag">אתה</span>':'';
-  return `<span class="sw" style="background:${color==='w'?'#fff':'#222'}"></span><b style="direction:ltr">${esc(name)}</b>${elo?` <span class="muted">(${esc(elo)})</span>`:''}${you}`;
+  const gr = R.ratings && R.ratings[color] && R.ratings[color].rating!=null ? R.ratings[color].rating : null;
+  const chip = gr!=null ? ` <span class="grchip" title="דירוג המשחק לפי דיוק המהלכים">~<bdi dir="ltr">${gr}</bdi></span>` : '';
+  return `<span class="sw" style="background:${color==='w'?'#fff':'#222'}"></span><b style="direction:ltr">${esc(name)}</b>${elo?` <span class="muted">(${esc(elo)})</span>`:''}${chip}${you}`;
 }
 function renderReview(){
   if(currentTab!=='review') return;
@@ -635,15 +638,96 @@ const PRACTICE = {
   allowedMate:['בטיחות המלך','שים לב לשורה האחורית ולכלים שתוקפים את המלך שלך.'],
   lostMaterial:['חישוב חילופים','ספור תוקפים ומגינים לפני חילוף, ותבדוק מה נשאר בסוף.'],
 };
+/* Estimated performance Elo for this game only ("דירוג המשחק").
+ *
+ * Input is the accuracy the summary already uses. Each move scores 0–100 from
+ * the drop in win probability (moveAccuracy, the Lichess / CAPS-style curve).
+ * A side's accuracy is the mean of the arithmetic mean and a capped harmonic
+ * mean, so one blunder pulls the number down.
+ *
+ * That accuracy maps to an Elo on 100–3000, rounded to the nearest 10:
+ *   • From 68% up, the line fitted by GM hissha to Chess.com rapid games
+ *     (https://www.chess.com/blog/hissha/accuracy-and-ratings-on-chess-com):
+ *       Elo = (accuracy − 64) × 100
+ *     68% → 400, 75.5% → 1150, 79% → 1500, 84% → 2000, 94% and above → 3000.
+ *   • Below 68% that line falls under 400 and then goes negative, so 0–68%
+ *     eases from 100 up to 400:
+ *       Elo = 100 + 300 × (accuracy / 68) ^ 1.7
+ * Fewer than 10 analyzed moves for a side still gets a number, marked as less
+ * reliable. This is not stored as a player rating.
+ */
+const GAME_RATING_MIN_MOVES = 10;
+function eloFromAccuracy(acc){
+  const a = Math.max(0, Math.min(100, +acc || 0));
+  let elo = a >= 68 ? (a - 64) * 100 : 100 + 300 * Math.pow(a / 68, 1.7);
+  elo = Math.max(100, Math.min(3000, elo));
+  return Math.round(elo / 10) * 10;
+}
+function heCount(n, one, many){ return n+' '+(n===1?one:many); }
+function sideReviewStats(color){
+  const g=R.game;
+  const all=g.moves.map((m,k)=>k).filter(k=>g.moves[k].color===color);
+  const idx=all.filter(k=>R.res[k]);
+  const counts={}; CLS_ORDER.forEach(k=>counts[k]=0); idx.forEach(k=>counts[R.res[k].cls]++);
+  if(!idx.length) return {acc:null, rating:null, counts, idx, n:0, short:true, partial:all.length>0};
+  const accs=idx.map(k=>R.res[k].acc);
+  const mean=accs.reduce((a,b)=>a+b,0)/accs.length;
+  const harm=accs.length/accs.reduce((a,b)=>a+1/Math.max(5,b),0);
+  const acc=(mean+harm)/2;
+  return {acc, rating:eloFromAccuracy(acc), counts, idx, n:idx.length, short:idx.length<GAME_RATING_MIN_MOVES, partial:idx.length<all.length};
+}
+function ratingHeading(color){
+  if(R.userColor===color) return 'דירוג המשחק שלך';
+  if(R.userColor && R.userColor!==color) return 'דירוג היריב';
+  return color==='w' ? 'דירוג המשחק של הלבן' : 'דירוג המשחק של השחור';
+}
+function ratingSub(color){
+  const h=R.game?R.game.headers:{};
+  const name=color==='w'?(h.White||'לבן'):(h.Black||'שחור');
+  const side=color==='w'?'לבן':'שחור';
+  return R.userColor ? side+' · '+esc(name) : esc(name);
+}
+function gameRatingSpeech(){
+  const r=R.ratings; if(!r) return '';
+  const order=R.userColor==='b'?['b','w']:['w','b'];
+  const bits=[];
+  for(const c of order){
+    const s=r[c]; if(!s || s.rating==null) continue;
+    const acc=s.acc==null?'':` דיוק ${Math.round(s.acc)} אחוז.`;
+    bits.push(`${ratingHeading(c)}: ${s.rating}.${acc}`);
+  }
+  if(!bits.length) return '';
+  let t=bits.join(' ');
+  if(order.some(c=>r[c] && (r[c].short || r[c].partial))) t+=' האומדן פחות אמין כי נותחו מעט מהלכים.';
+  return t;
+}
+function announceGameRating(){
+  if(typeof NAR==='undefined' || !NAR.on || typeof say!=='function') return;
+  const t=gameRatingSpeech(); if(t) say(t, {interrupt:false});
+}
 function renderSummary(){
   const g=R.game; if(!g) return; const box=$('#summaryBox');
-  const sides=['w','b']; const stats={};
-  for(const c of sides){ const idx=g.moves.map((m,k)=>k).filter(k=>g.moves[k].color===c && R.res[k]);
-    const accs=idx.map(k=>R.res[k].acc); const mean=accs.reduce((a,b)=>a+b,0)/(accs.length||1); const harm=accs.length/accs.reduce((a,b)=>a+1/Math.max(5,b),0);
-    const counts={}; CLS_ORDER.forEach(k=>counts[k]=0); idx.forEach(k=>counts[R.res[k].cls]++);
-    stats[c]={acc: accs.length ? (mean+harm)/2 : 0, counts, idx}; }
-  const h=g.headers; const nm=c=>esc(c==='w'?(h.White||'לבן'):(h.Black||'שחור'));
-  let s=`<div class="acc">${sides.map(c=>`<div class="accbox ${c==='w'?'white':'black'}"><div class="who">${c==='w'?'⚪':'⚫'} <bdi>${nm(c)}</bdi>${R.userColor===c?' (אתה)':''}</div><div class="n">${stats[c].acc.toFixed(1)}</div><div class="who">דיוק</div></div>`).join('')}</div>`;
+  const stats={w:sideReviewStats('w'), b:sideReviewStats('b')};
+  R.ratings=stats;
+  const order=R.userColor==='b'?['b','w']:['w','b'];
+  let s=`<h3 style="margin-top:0">דירוג המשחק</h3><div class="acc">${order.map(c=>{
+    const st=stats[c];
+    const elo=st.rating==null?'—':'~'+st.rating;
+    const accTxt=st.acc==null?'—':st.acc.toFixed(1)+'%';
+    const errs=[
+      heCount(st.counts.inaccuracy,'אי-דיוק','אי-דיוקים'),
+      heCount(st.counts.mistake,'טעות','טעויות'),
+      heCount(st.counts.blunder,'טעות גסה','טעויות גסות'),
+      heCount(st.counts.miss,'החמצה','החמצות'),
+    ].map(t=>`<span>${t}</span>`).join('');
+    let flag='';
+    if(st.n===0) flag='<div class="small flag">אין מהלכים שנותחו</div>';
+    else if(st.partial && st.short) flag='<div class="small flag">פחות אמין — מעט מהלכים, והניתוח לא הסתיים</div>';
+    else if(st.partial) flag='<div class="small flag">פחות אמין — הניתוח לא הסתיים</div>';
+    else if(st.short) flag='<div class="small flag">פחות אמין — מעט מהלכים</div>';
+    return `<div class="accbox ${c==='w'?'white':'black'}${R.userColor===c?' you':''}" data-side="${c}" data-rating="${st.rating==null?'':st.rating}" data-acc="${st.acc==null?'':st.acc.toFixed(1)}" data-moves="${st.n}" data-short="${st.short?1:0}" data-partial="${st.partial?1:0}"><div class="grhead">${ratingHeading(c)}</div><div class="who">${ratingSub(c)}</div><div class="n elo"><bdi dir="ltr">${elo}</bdi></div><div class="who">דיוק ${accTxt}</div><div class="small muted errline">${errs}</div>${flag}</div>`;
+  }).join('')}</div>`;
+  s+=`<div class="muted small grnote">אומדן של הרמה שבה כל צד שיחק במשחק הזה, לפי דיוק המהלכים. זה לא דירוג שנשמר בין משחקים.</div>`;
   s+=`<table class="counts"><tr><td></td><td class="num">⚪</td><td class="num">⚫</td></tr>${CLS_ORDER.map(k=>`<tr><td>${ci(k)} ${CLS[k].he}</td><td class="num">${stats.w.counts[k]}</td><td class="num">${stats.b.counts[k]}</td></tr>`).join('')}</table>`;
   const focus = R.userColor || null;
   const pool = g.moves.map((m,k)=>k).filter(k=>R.res[k] && (!focus || g.moves[k].color===focus));
@@ -664,7 +748,7 @@ function renderSummary(){
   if(!tips.length) tips.push(['להמשיך כך','שחק משחקים ארוכים יותר (10+ דקות) ונתח כל הפסד.']);
   s+=`<h3 style="margin-top:16px">🏋️ מה לתרגל</h3><ul>${tips.slice(0,4).map(t=>`<li><b>${t[0]}:</b> ${t[1]}</li>`).join('')}</ul>`;
   const st = focus ? stats[focus] : null;
-  if(st){ const bad=st.counts.blunder+st.counts.mistake+st.counts.miss; s+=`<div class="muted small" style="margin-top:8px">בשורה התחתונה: דיוק של ${st.acc.toFixed(1)}%, ${st.counts.blunder} טעויות גסות, ${st.counts.mistake} טעויות ו-${st.counts.miss} החמצות. ${bad===0?'משחק מצוין!':'כל טעות גסה שנחסכת שווה הרבה נקודות דירוג.'}</div>`; }
+  if(st && st.acc!=null){ const bad=st.counts.blunder+st.counts.mistake+st.counts.miss; s+=`<div class="muted small" style="margin-top:8px">בשורה התחתונה: דירוג משחק של כ-${st.rating}, דיוק של ${st.acc.toFixed(1)}%, ${st.counts.blunder} טעויות גסות, ${st.counts.mistake} טעויות ו-${st.counts.miss} החמצות. ${bad===0?'משחק מצוין!':'כל טעות גסה שנחסכת שווה הרבה נקודות דירוג.'}</div>`; }
   box.innerHTML=s; $('#summaryCard').classList.remove('hidden');
   $$('#summaryBox .moment').forEach(el=>el.onclick=()=>{ if(PVPreview.active){ toast('לחץ על "חזור למשחק" כדי לנווט במשחק'); return; } goto(+el.dataset.ply); window.scrollTo({top:0,behavior:'smooth'}); });
 }
