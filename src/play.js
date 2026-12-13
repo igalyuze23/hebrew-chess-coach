@@ -165,7 +165,7 @@ function init(){
   $('#fetchBtn').onclick=fetchGames; $('#userInput').addEventListener('keydown',e=>{ if(e.key==='Enter') fetchGames(); });
   $('#pgnBtn').onclick=()=>{ const games=splitPgns($('#pgnInput').value); if(!games.length){ $('#importMsg').textContent='הדבק PGN תקין'; return; } startReview(games[0]); if(games.length>1) toast(`נמצאו ${games.length} משחקים, מנתח את הראשון.`); };
   $('#sampleBtn').onclick=()=>{ $('#pgnInput').value=SAMPLE_PGN; startReview(SAMPLE_PGN); };
-  $('#stopBtn').onclick=()=>{ R.token++; coach.cancel(); R.analyzing=false; $('#progressCard').classList.add('hidden'); renderMoves(); renderGraph(); if(R.res.filter(Boolean).length) renderSummary(); };
+  $('#stopBtn').onclick=()=>{ R.token++; coach.cancel(); R.analyzing=false; $('#progressCard').classList.add('hidden'); renderMoves(); renderGraph(); if(R.res.filter(Boolean).length){ renderSummary(); announceGameRating(); } renderReview(); };
   $('#navFirst').onclick=()=>navTo('first'); $('#navLast').onclick=()=>navTo('last'); $('#navPrev').onclick=()=>navTo('prev'); $('#navNext').onclick=()=>navTo('next');
   $('#pvPrevBtn').onclick=()=>stepLinePreview(-1); $('#pvNextBtn').onclick=()=>stepLinePreview(1); $('#pvBackBtn').onclick=()=>exitLinePreview();
   $('#varBackBtn').onclick=()=>exitVariation(); $('#varEngineBtn').onclick=varEngineMove;

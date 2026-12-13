@@ -20,6 +20,7 @@
 - **ניתוח משחק מלא (Game Review):** Stockfish בודק כל מהלך (עומק 14 כברירת מחדל, אפשר 10–20).
 - **סיווג מהלכים כמו ב-chess.com:** מבריק !!, מהלך גדול !, הטוב ביותר ★, מצוין, טוב, ספר (תיאוריה), אי-דיוק ?!, טעות ?, החמצה ✗, טעות גסה ??. הסיווג מבוסס על השינוי בסיכויי הניצחון.
 - **אחוז דיוק** לכל צד, **פס הערכה**, **גרף הערכה** לחיץ, וחץ שמראה את המהלך הטוב ביותר.
+- **דירוג המשחק:** אחרי הניתוח, לכל צד מוצג אומדן של הרמה שבה שיחק במשחק הזה (בערך 100 עד 3000), ליד הלוח ובסיכום, יחד עם אחוז הדיוק ומספר האי-דיוקים, הטעויות והטעויות הגסות. במשחק קצר (פחות מ-10 מהלכים לצד) האומדן מסומן כפחות אמין. אם הקריין פועל, הוא מקריא את הדירוג בסוף הניתוח. זה דירוג של המשחק בלבד, לא דירוג שנשמר.
 - **הסברים בעברית לכל טעות:** מה היה המהלך הטוב יותר, כלי שנשאר תלוי, איום שלא טופל, לקיחה חינמית שפוספסה, מזלגות, הצמדות, מט ב-N, וכמה חומר המהלך עלה.
 - **🔧 תקן את המהלך:** ליד כל אי-דיוק, טעות או טעות גסה יש כפתור שמחזיר את העמדה, משחק על הלוח את המהלך של המנוע ומסביר למה הוא טוב יותר (מה הוא תוקף, לוקח או מגן, שינוי ההערכה וסיכויי הניצחון, והמשך קצר של המנוע). אפשר להמשיך לשחק מהעמדה המתוקנת בווריאציה (גם עם "תשובת המנוע"), ואז ללחוץ "חזרה לניתוח המשחק" ולהמשיך מאותו מקום. אפשר גם פשוט להזיז כלי בכל עמדה כדי לפתוח וריאציה חופשית.
 - **מונה חומר:** ליד הלוח מוצגים הכלים שכל צד לקח והפרש החומר (למשל +3, לפי רגלי 1, פרש/רץ 3, צריח 5, מלכה 9). מתעדכן בכל מהלך, בניווט קדימה ואחורה במשחק, בווריאציות, בתצוגת ההמשך ובמשחק מול המאמן, כולל הכתרות.
@@ -32,7 +33,7 @@
 - **עיצוב כהה ומודרני**, מתאים למחשב ולנייד. ניווט בחצים במקלדת.
 - **פרטיות:** הניתוח רץ אצלך בדפדפן. אין שרת משלנו ואין מעקב. קול מערכת נשאר במכשיר; קול מקוון שולח את משפט ההקראה לנקודת הקצה הציבורית של Google Translate.
 
-גרסה 1.3.
+גרסה 1.4. קובץ ה-APK ב-`download/` נשאר גרסה 1.3 (versionCode 4): אין בריפו פרויקט אנדרואיד לבנות ממנו.
 
 ## 🚀 איך משתמשים
 
@@ -73,6 +74,7 @@
 - **Full Game Review:** Stockfish checks every move, at depth 14 by default (adjustable from 10 to 20).
 - **chess.com-style move classes:** brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss and blunder. They're based on the change in expected win %.
 - **Accuracy** for each side, an **eval bar**, a clickable **eval graph**, and a best-move arrow.
+- **Game rating:** after analysis, each side gets an estimated performance rating for that game only (about 100 to 3000), next to the board and in the summary, with accuracy and the inaccuracy, mistake and blunder counts. A short game (under 10 moves for a side) is still rated and marked as less reliable. If the narrator is on, it reads the ratings when analysis finishes. Nothing is stored as a standing rating.
 - **Rule-based Hebrew explanations** built on top of the engine output, with no paid API. They cover the better move, hanging pieces, ignored threats, missed free captures, forks, pins, mate-in-N, and the material lost compared with the best move.
 - **🔧 Fix the move:** every inaccuracy, mistake or blunder gets a button that rewinds to the position, plays the engine's move on the board and explains in Hebrew why it's better (what it attacks, wins or defends, the eval and win-% change, and a short engine line). You can keep playing from the corrected position as a sideline (with an "engine reply" button), then press "back to game review" to continue where you were. Moving a piece in any review position also opens a free sideline.
 - **Material counter:** captured pieces for each side and the material balance (e.g. +3, with P1 N3 B3 R5 Q9) next to the board. It updates on every move, when stepping through history, in sidelines, in the recommended-line preview and in play mode, promotions included.
@@ -85,7 +87,7 @@
 - Dark, responsive design for desktop and mobile, with keyboard navigation.
 - **Private:** analysis runs in the browser. There is no backend of ours and no tracking. A system voice stays on the device; the online voice sends the spoken line to Google Translate's public TTS endpoint.
 
-Version 1.3.
+Version 1.4. The APK in `download/` is still v1.3 (versionCode 4); the repo has no Android project to rebuild it from.
 
 ## Usage
 
