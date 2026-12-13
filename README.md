@@ -33,7 +33,7 @@
 - **עיצוב כהה ומודרני**, מתאים למחשב ולנייד. ניווט בחצים במקלדת.
 - **פרטיות:** הניתוח רץ אצלך בדפדפן. אין שרת משלנו ואין מעקב. קול מערכת נשאר במכשיר; קול מקוון שולח את משפט ההקראה לנקודת הקצה הציבורית של Google Translate.
 
-גרסה 1.4. קובץ ה-APK ב-`download/` נשאר גרסה 1.3 (versionCode 4): אין בריפו פרויקט אנדרואיד לבנות ממנו.
+גרסה 1.4. קובץ ה-APK ב-`download/` הוא גרסה 1.4 (versionCode 5).
 
 ## 🚀 איך משתמשים
 
@@ -87,7 +87,7 @@
 - Dark, responsive design for desktop and mobile, with keyboard navigation.
 - **Private:** analysis runs in the browser. There is no backend of ours and no tracking. A system voice stays on the device; the online voice sends the spoken line to Google Translate's public TTS endpoint.
 
-Version 1.4. The APK in `download/` is still v1.3 (versionCode 4); the repo has no Android project to rebuild it from.
+Version 1.4. The APK in `download/` is v1.4 (versionCode 5).
 
 ## Usage
 
